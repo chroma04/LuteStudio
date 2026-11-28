@@ -8,3 +8,6 @@ license.workspace = true
 lute-dsp.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+lute-model.workspace = true
+rtrb.workspace = true
+hound.workspace = true
