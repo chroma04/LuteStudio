@@ -372,7 +372,7 @@ impl BodyModel {
         let n_hf = (base.hf_density * (hf_hi - hf_lo) / 1000.0) as usize;
         for _ in 0..n_hf {
             let f = hf_lo + (hf_hi - hf_lo) * rng.unit_f64();
-            let tilt = (f / 2000.0).powf(-0.55);
+            let tilt = (f / 2000.0).powf(-0.8);
             let sign = if rng.unit() < 0.5 { -1.0 } else { 1.0 };
             modes.push(BodyMode {
                 freq: f,
@@ -410,7 +410,7 @@ impl BodyModel {
             config: *cfg,
             modes,
             admittance: AdmittanceTable::flat(0.0),
-            direct: if solid { 0.0 } else { 0.22 * (1.0 + 0.5 * bright).max(0.2) },
+            direct: if solid { 0.0 } else { 0.14 * (1.0 + 0.5 * bright).max(0.2) },
         };
         let probe: Vec<f64> = (0..160).map(|i| 80.0 * (5000.0f64 / 80.0).powf(i as f64 / 159.0)).collect();
         let resp = model.radiation_response(&probe);

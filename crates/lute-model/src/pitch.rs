@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const NOTE_NAMES: [&str; 12] = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B"];
+pub const NOTE_NAMES: [&str; 12] = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
 pub const NOTE_NAMES_ASCII: [&str; 12] = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
 
 /// "E4", "B♭3", ... for a (possibly fractional) MIDI note number.
