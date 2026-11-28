@@ -1,0 +1,9 @@
+[package]
+name = "lute-dsp"
+description = "Physical-modelling synthesis core for plucked lute-family instruments"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true

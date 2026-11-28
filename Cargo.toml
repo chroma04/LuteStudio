@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+members = ["crates/lute-dsp", "crates/lute-model", "crates/lute-engine", "crates/lutestudio"]
+default-members = ["crates/lutestudio"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["LuteStudio contributors"]
+repository = "https://github.com/chroma04/LuteStudio"
+
+[workspace.dependencies]
+lute-dsp = { path = "crates/lute-dsp" }
+lute-model = { path = "crates/lute-model" }
+lute-engine = { path = "crates/lute-engine" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rtrb = "0.4"
+hound = "3.5"
+cpal = "0.18"
+eframe = { version = "0.37", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+rfd = "0.18"
+
+# DSP code must be fast even in debug builds, otherwise the instrument cannot run in real time.
+[profile.dev.package.lute-dsp]
+opt-level = 3
+[profile.dev.package.lute-engine]
+opt-level = 3
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+debug = false
