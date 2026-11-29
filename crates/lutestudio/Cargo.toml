@@ -1,0 +1,22 @@
+[package]
+name = "lutestudio"
+description = "LuteStudio — a physically modelled guitar & lute instrument with a tablature-based DAW"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "lutestudio"
+path = "src/main.rs"
+
+[dependencies]
+lute-dsp.workspace = true
+lute-model.workspace = true
+lute-engine.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+eframe.workspace = true
+cpal.workspace = true
+rfd.workspace = true
