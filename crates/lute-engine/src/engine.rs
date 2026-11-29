@@ -364,8 +364,8 @@ impl Engine {
             }
             modes += t.inst.active_modes();
         }
-        for slot in self.tracks.len()..MAX_TRACKS {
-            sh.tracks[slot].id.store(0, Ordering::Relaxed);
+        for meter in sh.tracks.iter().skip(self.tracks.len()) {
+            meter.id.store(0, Ordering::Relaxed);
         }
         sh.active_modes.store(modes as u32, Ordering::Relaxed);
         let budget = n as f64 / self.sr;
