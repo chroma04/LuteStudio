@@ -150,7 +150,7 @@ impl Smoothed {
     }
 
     #[inline]
-    pub fn next(&mut self) -> f32 {
+    pub fn step(&mut self) -> f32 {
         self.value = self.target + (self.value - self.target) * self.coef;
         self.value
     }

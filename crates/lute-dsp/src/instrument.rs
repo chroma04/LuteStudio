@@ -76,6 +76,8 @@ pub struct Instrument {
     knock_lp: Biquad,
     rng: Rng,
     silent_blocks: u32,
+    /// Level trim so that light, low-tension instruments are not much quieter than steel ones.
+    out_trim: f32,
 }
 
 impl Instrument {
@@ -109,6 +111,8 @@ impl Instrument {
             _ => None,
         };
         let n = strings.len();
+        let avg_t = strings.iter().map(|s| s.phys.tension_n).sum::<f64>() / n.max(1) as f64;
+        let out_trim = ((70.0 / avg_t.max(1.0)).powf(0.6)).clamp(0.6, 2.2) as f32;
         Self {
             sr,
             strings,
@@ -123,6 +127,7 @@ impl Instrument {
             knock_lp: Biquad::lowpass(900.0, 0.7, sr),
             rng: Rng::new(99),
             silent_blocks: 0,
+            out_trim,
         }
     }
 
@@ -261,6 +266,11 @@ impl Instrument {
             }
         }
         self.prev_total = bridge;
+        if self.amp.is_none() {
+            for b in bridge.iter_mut().take(n) {
+                *b *= self.out_trim;
+            }
+        }
 
         // Golpe / body knock.
         if self.knock_t < self.knock_len {

@@ -23,7 +23,6 @@ fn string_color(m: StringMaterial) -> Color32 {
 }
 
 struct Geometry {
-    rect: Rect,
     x_nut: f32,
     x_end: f32,
     d_max: f32,
@@ -59,9 +58,10 @@ fn geometry(inst: &InstrumentDef, rect: Rect) -> Geometry {
     let total = spacing * (slots - 1.0);
     let y0 = top + (h - total) * 0.5;
     let course_y = (0..n).map(|i| y0 + i as f32 * spacing).collect();
-    Geometry { rect, x_nut, x_end, d_max, course_y, fretted: inst.courses.iter().map(|c| c.fretted).collect(), max_fret }
+    Geometry { x_nut, x_end, d_max, course_y, fretted: inst.courses.iter().map(|c| c.fretted).collect(), max_fret }
 }
 
+#[allow(clippy::needless_range_loop)]
 pub fn show(app: &mut App, ui: &mut Ui) {
     let Some(track) = app.current_track().cloned() else { return };
     let inst = &track.instrument;
@@ -82,18 +82,18 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     let fy: Vec<f32> = (0..n).filter(|&c| g.fretted[c]).map(|c| g.course_y[c]).collect();
     if let (Some(&ft), Some(&fb)) = (fy.first(), fy.last()) {
         let taper = 5.0;
-        let board = vec![
-            pos2(g.x_nut, ft - 10.0 + taper),
-            pos2(g.x_end, ft - 12.0),
-            pos2(g.x_end, fb + 12.0),
-            pos2(g.x_nut, fb + 10.0 - taper),
-        ];
+        let board =
+            vec![pos2(g.x_nut, ft - 10.0 + taper), pos2(g.x_end, ft - 12.0), pos2(g.x_end, fb + 12.0), pos2(g.x_nut, fb + 10.0 - taper)];
         // Body / soundboard beyond the last fret.
         let body_x = g.x_of_fraction(inst.fret_fraction(inst.courses[0].pitch(), g.max_fret + 0.6));
         let top_rect = Rect::from_min_max(pos2(body_x, neck_rect.top() + 4.0), pos2(neck_rect.right() - 4.0, neck_rect.bottom() - 4.0));
         let electric = matches!(inst.output, OutputDef::Electric { .. });
         painter.rect_filled(top_rect, 8.0, if electric { Color32::from_rgb(0x2a, 0x2c, 0x33) } else { theme::SPRUCE.gamma_multiply(0.35) });
-        painter.add(Shape::convex_polygon(board, if inst.fretless { theme::ROSEWOOD } else { theme::EBONY }, Stroke::new(1.0, Color32::from_rgb(0x40, 0x30, 0x28))));
+        painter.add(Shape::convex_polygon(
+            board,
+            if inst.fretless { theme::ROSEWOOD } else { theme::EBONY },
+            Stroke::new(1.0, Color32::from_rgb(0x40, 0x30, 0x28)),
+        ));
         // Rose / soundhole or pickups.
         let cx = (body_x + top_rect.right()) * 0.5 + 30.0;
         let cy = (ft + fb) * 0.5;
@@ -111,7 +111,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         } else if cx < neck_rect.right() + 40.0 {
             let r = ((fb - ft) * 0.5 + 16.0).min(top_rect.height() * 0.45);
             painter.circle_filled(pos2(cx, cy), r, Color32::from_rgb(0x12, 0x10, 0x0e));
-            let rose = inst.body.kind.is_bowl() || matches!(inst.body.kind, lute_dsp::BodyKind::Vihuela | lute_dsp::BodyKind::BaroqueGuitar);
+            let rose =
+                inst.body.kind.is_bowl() || matches!(inst.body.kind, lute_dsp::BodyKind::Vihuela | lute_dsp::BodyKind::BaroqueGuitar);
             if rose {
                 for k in 0..12 {
                     let a = k as f32 / 12.0 * std::f32::consts::TAU;
@@ -129,7 +130,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 if f as f32 > g.max_fret {
                     continue;
                 }
-                let x = g.x_of_fraction((inst.fret_fraction(inst.courses[0].pitch(), f as f32 - 1.0) + inst.fret_fraction(inst.courses[0].pitch(), f as f32)) * 0.5);
+                let x = g.x_of_fraction(
+                    (inst.fret_fraction(inst.courses[0].pitch(), f as f32 - 1.0) + inst.fret_fraction(inst.courses[0].pitch(), f as f32))
+                        * 0.5,
+                );
                 let c = (ft + fb) * 0.5;
                 if f == 12 {
                     painter.circle_filled(pos2(x, c - (fb - ft) * 0.25), 3.5, Color32::from_rgb(0xd8, 0xd0, 0xc0));
@@ -166,8 +170,18 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 }
                 let lbl_x = pts.iter().map(|p| p.x).sum::<f32>() / pts.len() as f32;
                 if [1, 3, 5, 7, 9, 12, 15, 17, 19].contains(&f) {
-                    let glyph = if track.tab_style == lute_model::TabStyle::French { lute_model::TabStyle::French.fret_glyph(f as u8) } else { f.to_string() };
-                    painter.text(pos2(lbl_x, neck_rect.bottom() - 9.0), Align2::CENTER_CENTER, glyph, FontId::proportional(10.0), theme::TEXT_DIM);
+                    let glyph = if track.tab_style == lute_model::TabStyle::French {
+                        lute_model::TabStyle::French.fret_glyph(f as u8)
+                    } else {
+                        f.to_string()
+                    };
+                    painter.text(
+                        pos2(lbl_x, neck_rect.bottom() - 9.0),
+                        Align2::CENTER_CENTER,
+                        glyph,
+                        FontId::proportional(10.0),
+                        theme::TEXT_DIM,
+                    );
                 }
             }
         }
@@ -176,7 +190,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         // Capo.
         if inst.capo > 0 && !inst.fretless {
             let x = g.x_of_fraction(inst.fret_fraction(inst.courses[0].pitch(), inst.capo as f32 - 0.35));
-            painter.rect_filled(Rect::from_center_size(pos2(x, (ft + fb) * 0.5), vec2(9.0, fb - ft + 26.0)), 3.0, Color32::from_rgb(0x30, 0x30, 0x36));
+            painter.rect_filled(
+                Rect::from_center_size(pos2(x, (ft + fb) * 0.5), vec2(9.0, fb - ft + 26.0)),
+                3.0,
+                Color32::from_rgb(0x30, 0x30, 0x36),
+            );
         }
     }
 
@@ -194,9 +212,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             let width = (s.gauge_mm * 1.5).clamp(0.8, 3.2);
             let col = string_color(s.material);
             let idx = strings_of[c][si] as usize;
-            let (level, fret) = meters
-                .map(|m| (Shared::load(&m.level[idx.min(31)]), Shared::load(&m.fret[idx.min(31)])))
-                .unwrap_or((0.0, 0.0));
+            let (level, fret) =
+                meters.map(|m| (Shared::load(&m.level[idx.min(31)]), Shared::load(&m.fret[idx.min(31)]))).unwrap_or((0.0, 0.0));
             let amp = ((level / 0.01).sqrt()).min(1.6) * 3.2;
             let stop_x = if fret > 0.01 && course.fretted {
                 g.x_of_fraction(inst.fret_fraction(course.pitch(), fret.round().max(0.0)))
@@ -225,7 +242,12 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 painter.line_segment([pos2(stop_x, y), pos2(g.x_end + 10.0, y)], Stroke::new(width, col));
             }
             if s.material.is_wound() && width > 1.4 {
-                painter.add(Shape::dashed_line(&[pos2(stop_x, y), pos2(g.x_end, y)], Stroke::new(0.6, Color32::from_black_alpha(90)), 1.0, 1.5));
+                painter.add(Shape::dashed_line(
+                    &[pos2(stop_x, y), pos2(g.x_end, y)],
+                    Stroke::new(0.6, Color32::from_black_alpha(90)),
+                    1.0,
+                    1.5,
+                ));
             }
         }
         // Course label at the left.
@@ -354,7 +376,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     if resp.drag_stopped() || (app.live.is_some() && !resp.is_pointer_button_down_on() && !resp.dragged()) {
         if let Some(live) = app.live.take() {
             if live.bend > 0.0 {
-                app.live_event(live.course, |s| StringEvent::Bend { string: s, shape: BendShape::from_points(&[(0.0, live.bend), (0.12, 0.0)]) });
+                app.live_event(live.course, |s| StringEvent::Bend {
+                    string: s,
+                    shape: BendShape::from_points(&[(0.0, live.bend), (0.12, 0.0)]),
+                });
             }
         }
     }
@@ -386,7 +411,11 @@ fn info_panel(app: &mut App, ui: &mut Ui, track: &lute_model::Track) {
         for s in &course.strings {
             let kg = lute_model::instrument::tension_kg(s, len, app.doc.project.a4);
             ui.label(format!("{} {} · Ø{:.2} mm", lute_model::pitch_name(s.pitch), s.material.label(), s.gauge_mm));
-            ui.label(RichText::new(format!("{kg:.1} kg on {len:.0} mm{}", if course.fretted { "" } else { " (diapason)" })).small().color(theme::TEXT_DIM));
+            ui.label(
+                RichText::new(format!("{kg:.1} kg on {len:.0} mm{}", if course.fretted { "" } else { " (diapason)" }))
+                    .small()
+                    .color(theme::TEXT_DIM),
+            );
         }
     }
     ui.add_space(6.0);

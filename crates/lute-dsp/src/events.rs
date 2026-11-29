@@ -20,8 +20,7 @@ pub enum Technique {
 }
 
 impl Technique {
-    pub const ALL: [Technique; 5] =
-        [Technique::Flesh, Technique::Nail, Technique::Pick, Technique::Thumb, Technique::Rasgueado];
+    pub const ALL: [Technique; 5] = [Technique::Flesh, Technique::Nail, Technique::Pick, Technique::Thumb, Technique::Rasgueado];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -72,14 +71,9 @@ impl Technique {
                 noise_decay_s: 0.0007,
                 noise_level: 0.8,
             },
-            Technique::Thumb => ContactModel {
-                width_m: 0.013,
-                cutoff_hz: 1150.0,
-                residual: 0.08,
-                noise_hz: 550.0,
-                noise_decay_s: 0.0022,
-                noise_level: 0.3,
-            },
+            Technique::Thumb => {
+                ContactModel { width_m: 0.013, cutoff_hz: 1150.0, residual: 0.08, noise_hz: 550.0, noise_decay_s: 0.0022, noise_level: 0.3 }
+            }
             Technique::Rasgueado => ContactModel {
                 width_m: 0.004,
                 cutoff_hz: 6200.0,
@@ -210,23 +204,64 @@ impl Default for Pluck {
 pub enum StringEvent {
     Pluck(Pluck),
     /// Left-hand hammer-on (or tap): the finger strikes the string down onto a fret.
-    HammerOn { string: u16, fret: f32, cents: f32, strength: f32 },
+    HammerOn {
+        string: u16,
+        fret: f32,
+        cents: f32,
+        strength: f32,
+    },
     /// Left-hand pull-off: the finger leaves the string sideways, plucking it.
-    PullOff { string: u16, fret: f32, cents: f32, strength: f32 },
+    PullOff {
+        string: u16,
+        fret: f32,
+        cents: f32,
+        strength: f32,
+    },
     /// The stopping finger glides to a new position over `time` seconds.
-    Slide { string: u16, fret: f32, cents: f32, time: f32 },
+    Slide {
+        string: u16,
+        fret: f32,
+        cents: f32,
+        time: f32,
+    },
     /// Silent repositioning of the stopping finger.
-    SetFret { string: u16, fret: f32, cents: f32 },
-    Bend { string: u16, shape: BendShape },
-    Vibrato { string: u16, depth_cents: f32, rate_hz: f32, delay_s: f32, style: VibratoStyle },
+    SetFret {
+        string: u16,
+        fret: f32,
+        cents: f32,
+    },
+    Bend {
+        string: u16,
+        shape: BendShape,
+    },
+    Vibrato {
+        string: u16,
+        depth_cents: f32,
+        rate_hz: f32,
+        delay_s: f32,
+        style: VibratoStyle,
+    },
     /// The note ends: fret finger lifts (if any) and the string is damped by `damp` (0 = let ring).
-    Release { string: u16, damp: f32 },
+    Release {
+        string: u16,
+        damp: f32,
+    },
     /// Right-hand palm mute applied to a string from now on.
-    PalmMute { string: u16, amount: f32 },
+    PalmMute {
+        string: u16,
+        amount: f32,
+    },
     /// Finger squeak on a wound string during a position shift.
-    Squeak { string: u16, intensity: f32, time: f32 },
+    Squeak {
+        string: u16,
+        intensity: f32,
+        time: f32,
+    },
     /// Knock on the soundboard (golpe) — excites only the body.
-    BodyKnock { strength: f32, position: f32 },
+    BodyKnock {
+        strength: f32,
+        position: f32,
+    },
     /// Damp everything quickly (stop button).
     AllOff,
     /// Immediately silence everything (seek / reset).

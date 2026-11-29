@@ -10,7 +10,6 @@ pub struct AudioSystem {
     pub handle: EngineHandle,
     pub sample_rate: f64,
     pub device: String,
-    pub is_null: bool,
     _stream: Option<cpal::Stream>,
     stop: Arc<AtomicBool>,
     thread: Option<std::thread::JoinHandle<()>>,
@@ -113,10 +112,10 @@ impl AudioSystem {
             Ok((stream, handle))
         };
         // Prefer a small fixed buffer for low latency; fall back to the device default.
-        let (stream, handle) = match build(config.clone()) {
+        let (stream, handle) = match build(config) {
             Ok(x) => x,
             Err(_) => {
-                let mut c = config.clone();
+                let mut c = config;
                 c.buffer_size = cpal::BufferSize::Default;
                 build(c)?
             }
@@ -126,7 +125,6 @@ impl AudioSystem {
             handle,
             sample_rate: sr,
             device: name,
-            is_null: false,
             _stream: Some(stream),
             stop: Arc::new(AtomicBool::new(false)),
             thread: None,
@@ -157,14 +155,6 @@ impl AudioSystem {
                 }
             })
             .ok();
-        AudioSystem {
-            handle,
-            sample_rate: sr,
-            device: "No audio device (silent)".into(),
-            is_null: true,
-            _stream: None,
-            stop,
-            thread,
-        }
+        AudioSystem { handle, sample_rate: sr, device: "No audio device (silent)".into(), _stream: None, stop, thread }
     }
 }

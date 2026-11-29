@@ -62,14 +62,7 @@ impl BodyKind {
     }
 
     pub fn is_bowl(self) -> bool {
-        matches!(
-            self,
-            BodyKind::RenaissanceLute
-                | BodyKind::BaroqueLute
-                | BodyKind::Theorbo
-                | BodyKind::Oud
-                | BodyKind::Mandolin
-        )
+        matches!(self, BodyKind::RenaissanceLute | BodyKind::BaroqueLute | BodyKind::Theorbo | BodyKind::Oud | BodyKind::Mandolin)
     }
 
     fn base(self) -> KindBase {
@@ -246,22 +239,8 @@ impl BodyModel {
             let disc = (0.25 * (wh2 - wt2).powi(2) + kappa * kappa * wh2 * wt2).sqrt();
             let f_a0 = (mean - disc).max(10.0).sqrt();
             let f_t1 = (mean + disc).sqrt();
-            modes.push(BodyMode {
-                freq: f_a0,
-                q: 18.0 / damp,
-                gain: 0.95,
-                adm: 0.55,
-                spread: 0.0,
-                flip: false,
-            });
-            modes.push(BodyMode {
-                freq: f_t1,
-                q: base.q / damp,
-                gain: 1.0,
-                adm: 1.0,
-                spread: 0.05,
-                flip: false,
-            });
+            modes.push(BodyMode { freq: f_a0, q: 18.0 / damp, gain: 0.95, adm: 0.55, spread: 0.0, flip: false });
+            modes.push(BodyMode { freq: f_t1, q: base.q / damp, gain: 1.0, adm: 1.0, spread: 0.05, flip: false });
             // Higher cavity modes (only meaningful for flat-backed bodies).
             if !cfg.kind.is_bowl() {
                 for (mult, g) in [(3.6, 0.18), (4.4, 0.12)] {
@@ -537,7 +516,7 @@ impl BodyResonator {
             ap_state: 0.0,
             ap_x1: 0.0,
             direct: model.direct as f32 * air.max(0.25),
-            gain: 0.3,
+            gain: 0.24,
         }
     }
 

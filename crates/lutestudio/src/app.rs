@@ -94,10 +94,6 @@ impl App {
         self.status = Some((s.into(), Instant::now()));
     }
 
-    pub fn project(&self) -> &Project {
-        &self.doc.project
-    }
-
     pub fn current_track(&self) -> Option<&Track> {
         self.doc.project.tracks.get(self.ed.track)
     }
@@ -181,7 +177,15 @@ impl App {
             Harmonic::Artificial(o) => Some(2f32.powf(-(o as f32) / 12.0)),
             _ => None,
         };
-        let stopped = if !c.fretted || art.harmonic == Harmonic::Natural { if c.fretted { inst.capo as f32 } else { 0.0 } } else { fret + inst.capo as f32 };
+        let stopped = if !c.fretted || art.harmonic == Harmonic::Natural {
+            if c.fretted {
+                inst.capo as f32
+            } else {
+                0.0
+            }
+        } else {
+            fret + inst.capo as f32
+        };
         let strings = inst.course_strings()[course].clone();
         let pluck = Pluck {
             string: 0,
@@ -349,7 +353,8 @@ impl App {
         std::thread::spawn(move || {
             let sr = 48000.0;
             let (l, r) = lute_engine::render_project(&project, sr, 3.0, |x| p2.store(x.to_bits(), Ordering::Relaxed));
-            let res = lute_engine::write_wav(&path, &l, &r, sr as u32).map(|_| format!("Exported {}", path.display())).map_err(|e| e.to_string());
+            let res =
+                lute_engine::write_wav(&path, &l, &r, sr as u32).map(|_| format!("Exported {}", path.display())).map_err(|e| e.to_string());
             *r2.lock().unwrap() = Some(res);
         });
         self.export = Some(ExportJob { progress, result });
@@ -403,6 +408,9 @@ impl App {
         }
         if cmd(ctx, Modifiers::COMMAND, Key::E) {
             self.export_wav();
+        }
+        if cmd(ctx, Modifiers::NONE, Key::F1) {
+            self.show_help = !self.show_help;
         }
         if ctx.egui_wants_keyboard_input() {
             return;
@@ -594,11 +602,14 @@ impl App {
                 m(doc, ed, "dead", |n| n.art.dead = !n.art.dead);
             }
             'n' => {
-                m(doc, ed, "harm", |n| n.art.harmonic = if n.art.harmonic == Harmonic::Natural { Harmonic::None } else { Harmonic::Natural });
+                m(doc, ed, "harm", |n| {
+                    n.art.harmonic = if n.art.harmonic == Harmonic::Natural { Harmonic::None } else { Harmonic::Natural }
+                });
             }
             'N' => {
                 m(doc, ed, "harm", |n| {
-                    n.art.harmonic = if matches!(n.art.harmonic, Harmonic::Artificial(_)) { Harmonic::None } else { Harmonic::Artificial(12) }
+                    n.art.harmonic =
+                        if matches!(n.art.harmonic, Harmonic::Artificial(_)) { Harmonic::None } else { Harmonic::Artificial(12) }
                 });
             }
             'l' | 'L' => {
@@ -700,11 +711,7 @@ impl eframe::App for App {
         self.poll_export();
         self.ed.clamp(&self.doc.project);
 
-        let title = format!(
-            "{}{} — LuteStudio",
-            if self.doc.dirty { "• " } else { "" },
-            self.doc.project.title
-        );
+        let title = format!("{}{} — LuteStudio", if self.doc.dirty { "• " } else { "" }, self.doc.project.title);
         if title != self.last_title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
             self.last_title = title;
@@ -714,7 +721,12 @@ impl eframe::App for App {
             .frame(egui::Frame::new().fill(theme::BG0).inner_margin(egui::Margin::symmetric(8, 3)))
             .show(ui, |ui| ui::toolbar::menu_bar(self, ui));
         egui::Panel::top("transport")
-            .frame(egui::Frame::new().fill(theme::BG1).inner_margin(egui::Margin::symmetric(10, 6)).stroke(egui::Stroke::new(1.0, theme::LINE)))
+            .frame(
+                egui::Frame::new()
+                    .fill(theme::BG1)
+                    .inner_margin(egui::Margin::symmetric(10, 6))
+                    .stroke(egui::Stroke::new(1.0, theme::LINE)),
+            )
             .show(ui, |ui| ui::toolbar::transport(self, ui));
         egui::Panel::bottom("status")
             .exact_size(24.0)
@@ -726,13 +738,23 @@ impl eframe::App for App {
             .default_size(300.0f32.min(max_dock))
             .min_size(160.0)
             .max_size(max_dock)
-            .frame(egui::Frame::new().fill(theme::BG1).inner_margin(egui::Margin::symmetric(10, 6)).stroke(egui::Stroke::new(1.0, theme::LINE)))
+            .frame(
+                egui::Frame::new()
+                    .fill(theme::BG1)
+                    .inner_margin(egui::Margin::symmetric(10, 6))
+                    .stroke(egui::Stroke::new(1.0, theme::LINE)),
+            )
             .show(ui, |ui| ui::dock(self, ui));
         egui::Panel::right("inspector")
             .resizable(true)
             .default_size(300.0)
             .min_size(250.0)
-            .frame(egui::Frame::new().fill(theme::BG1).inner_margin(egui::Margin::symmetric(10, 8)).stroke(egui::Stroke::new(1.0, theme::LINE)))
+            .frame(
+                egui::Frame::new()
+                    .fill(theme::BG1)
+                    .inner_margin(egui::Margin::symmetric(10, 8))
+                    .stroke(egui::Stroke::new(1.0, theme::LINE)),
+            )
             .show(ui, |ui| ui::inspector::show(self, ui));
         egui::CentralPanel::no_frame().show(ui, |ui| ui::tabview::show(self, ui));
 

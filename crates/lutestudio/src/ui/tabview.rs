@@ -5,8 +5,8 @@ use crate::app::App;
 use crate::editor::{self, Lane};
 use crate::theme;
 use eframe::egui::{self, pos2, vec2, Align2, CornerRadius, FontId, Id, Pos2, Rect, Response, Sense, Shape, Stroke, StrokeKind, Ui};
-use lute_model::score::*;
 use lute_model::score::Stroke as PStroke;
+use lute_model::score::*;
 use lute_model::Track;
 use std::collections::BTreeMap;
 
@@ -23,9 +23,17 @@ const TRACK_GAP: f32 = 12.0;
 enum Drag {
     #[default]
     None,
-    Move { anchor_tick: i64, anchor_course: i32, applied: (i64, i32) },
-    Band { start: Pos2 },
-    Loop { start: i64 },
+    Move {
+        anchor_tick: i64,
+        anchor_course: i32,
+        applied: (i64, i32),
+    },
+    Band {
+        start: Pos2,
+    },
+    Loop {
+        start: i64,
+    },
 }
 
 /// Vertical layout of one track.
@@ -35,7 +43,6 @@ struct Layout {
     spacing: f32,
     /// Staff line y for each course (None for diapasons drawn below the staff).
     course_y: Vec<Option<f32>>,
-    n_lines: usize,
     staff_bottom: f32,
     rh_y: f32,
     rhythm_top: f32,
@@ -73,20 +80,7 @@ fn layout(track: &Track, top: f32, lanes: &[bool; 3]) -> Layout {
     let lanes_v: Vec<Lane> = Lane::ALL.iter().enumerate().filter(|(i, _)| lanes[*i]).map(|(_, l)| *l).collect();
     let lanes_top = y + 2.0;
     y = lanes_top + lanes_v.len() as f32 * LANE_H;
-    Layout {
-        top,
-        staff_top,
-        spacing,
-        course_y,
-        n_lines,
-        staff_bottom,
-        rh_y,
-        rhythm_top,
-        diap_y,
-        lanes_top,
-        lanes: lanes_v,
-        bottom: y + 8.0,
-    }
+    Layout { top, staff_top, spacing, course_y, staff_bottom, rh_y, rhythm_top, diap_y, lanes_top, lanes: lanes_v, bottom: y + 8.0 }
 }
 
 impl Layout {
@@ -182,6 +176,17 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             app.ed.scroll_x = (playhead as f32 / ppq * zoom - 80.0).max(0.0);
         }
     }
+    // Keep the editing cursor in view when it moves.
+    if app.ed.cursor_tick != app.ed.last_cursor_tick && !playing {
+        app.ed.last_cursor_tick = app.ed.cursor_tick;
+        let x = app.ed.cursor_tick as f32 / ppq * zoom - app.ed.scroll_x;
+        let w = staff_area.width();
+        if x > w - 80.0 {
+            app.ed.scroll_x = (app.ed.cursor_tick as f32 / ppq * zoom - w * 0.6).max(0.0);
+        } else if x < 20.0 {
+            app.ed.scroll_x = (app.ed.cursor_tick as f32 / ppq * zoom - w * 0.2).max(0.0);
+        }
+    }
     let scroll_x = app.ed.scroll_x;
     let x_of = |tick: i64| staff_left + tick as f32 / ppq * zoom - scroll_x;
     let tick_of = |x: f32| (((x - staff_left + scroll_x) / zoom) * ppq) as i64;
@@ -233,7 +238,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         }
         let ph = x_of(if playing { playhead } else { app.ed.cursor_tick });
         let col = if playing { theme::PLAYHEAD } else { theme::ACCENT };
-        p.add(Shape::convex_polygon(vec![pos2(ph - 6.0, ruler.top() + 16.0), pos2(ph + 6.0, ruler.top() + 16.0), pos2(ph, ruler.bottom())], col, Stroke::NONE));
+        p.add(Shape::convex_polygon(
+            vec![pos2(ph - 6.0, ruler.top() + 16.0), pos2(ph + 6.0, ruler.top() + 16.0), pos2(ph, ruler.bottom())],
+            col,
+            Stroke::NONE,
+        ));
         let resp = ui.interact(ruler, Id::unique("ruler"), Sense::click_and_drag());
         let snap = |t: i64| ((t as f64 / tpb as f64).round() as i64 * tpb).max(0);
         if resp.drag_started() {
@@ -269,7 +278,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         let corner = Rect::from_min_max(full.min, pos2(staff_left, full.top() + RULER_H));
         let p = ui.painter_at(corner);
         p.rect_filled(corner, 0.0, theme::BG1);
-        p.text(corner.left_center() + vec2(10.0, 0.0), Align2::LEFT_CENTER, format!("{}", project.title), FontId::proportional(13.0), theme::TEXT);
+        p.text(corner.left_center() + vec2(10.0, 0.0), Align2::LEFT_CENTER, project.title.clone(), FontId::proportional(13.0), theme::TEXT);
     }
 
     // ---- Tracks ------------------------------------------------------------------------------
@@ -310,7 +319,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             for b in 1..project.time_sig.0 as i64 {
                 let xb = x_of(m * tpm + b * tpb);
                 if xb > staff_left {
-                    painter.line_segment([pos2(xb, lay.staff_top), pos2(xb, lay.staff_bottom)], Stroke::new(1.0, theme::LINE.gamma_multiply(0.35)));
+                    painter.line_segment(
+                        [pos2(xb, lay.staff_top), pos2(xb, lay.staff_bottom)],
+                        Stroke::new(1.0, theme::LINE.gamma_multiply(0.35)),
+                    );
                 }
             }
         }
@@ -330,7 +342,10 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             let r = Rect::from_min_size(pos2(x - 7.0, cy - lay.spacing * 0.5), vec2(w, lay.spacing));
             painter.rect_filled(r, 2.0, theme::ACCENT.gamma_multiply(0.14));
             painter.rect_stroke(r, 2.0, Stroke::new(1.2, theme::ACCENT), StrokeKind::Inside);
-            painter.line_segment([pos2(x, lay.staff_top - 4.0), pos2(x, lay.staff_bottom + 4.0)], Stroke::new(1.0, theme::ACCENT.gamma_multiply(0.4)));
+            painter.line_segment(
+                [pos2(x, lay.staff_top - 4.0), pos2(x, lay.staff_bottom + 4.0)],
+                Stroke::new(1.0, theme::ACCENT.gamma_multiply(0.4)),
+            );
         }
 
         // Notes, tails and marks.
@@ -404,7 +419,13 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                                 })
                                 .collect();
                             painter.add(Shape::line(pts, Stroke::new(1.2, theme::TEXT)));
-                            painter.text(pos2(mid.x, mid.y - 6.0), Align2::CENTER_CENTER, if up { "h" } else { "p" }, small.clone(), theme::TEXT_DIM);
+                            painter.text(
+                                pos2(mid.x, mid.y - 6.0),
+                                Align2::CENTER_CENTER,
+                                if up { "h" } else { "p" },
+                                small.clone(),
+                                theme::TEXT_DIM,
+                            );
                         }
                         Legato::Slide => {
                             let (y0, y1) = if up { (ny + 4.0, ny - 4.0) } else { (ny - 4.0, ny + 4.0) };
@@ -416,10 +437,16 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                 }
                 match n.art.slide_out {
                     SlideOut::Down => {
-                        painter.line_segment([pos2(gr.right() + 1.0, ny - 3.0), pos2(gr.right() + 12.0, ny + 5.0)], Stroke::new(1.3, theme::TEXT));
+                        painter.line_segment(
+                            [pos2(gr.right() + 1.0, ny - 3.0), pos2(gr.right() + 12.0, ny + 5.0)],
+                            Stroke::new(1.3, theme::TEXT),
+                        );
                     }
                     SlideOut::Up => {
-                        painter.line_segment([pos2(gr.right() + 1.0, ny + 3.0), pos2(gr.right() + 12.0, ny - 5.0)], Stroke::new(1.3, theme::TEXT));
+                        painter.line_segment(
+                            [pos2(gr.right() + 1.0, ny + 3.0), pos2(gr.right() + 12.0, ny - 5.0)],
+                            Stroke::new(1.3, theme::TEXT),
+                        );
                     }
                     SlideOut::None => {}
                 }
@@ -447,11 +474,18 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                         .map(|i| {
                             let t = i as f32 / 10.0;
                             let u = 1.0 - t;
-                            pos2(u * u * base.x + 2.0 * u * t * ctrl.x + t * t * tip.x, u * u * base.y + 2.0 * u * t * ctrl.y + t * t * tip.y)
+                            pos2(
+                                u * u * base.x + 2.0 * u * t * ctrl.x + t * t * tip.x,
+                                u * u * base.y + 2.0 * u * t * ctrl.y + t * t * tip.y,
+                            )
                         })
                         .collect();
                     painter.add(Shape::line(pts, Stroke::new(1.3, theme::ACCENT)));
-                    painter.add(Shape::convex_polygon(vec![tip + vec2(-3.5, 4.0), tip + vec2(3.5, 4.0), tip + vec2(0.0, -2.0)], theme::ACCENT, Stroke::NONE));
+                    painter.add(Shape::convex_polygon(
+                        vec![tip + vec2(-3.5, 4.0), tip + vec2(3.5, 4.0), tip + vec2(0.0, -2.0)],
+                        theme::ACCENT,
+                        Stroke::NONE,
+                    ));
                     painter.text(tip + vec2(3.0, -7.0), Align2::LEFT_CENTER, editor::bend_label(b), small.clone(), theme::ACCENT);
                 }
                 if n.art.tremolo > 0 {
@@ -517,19 +551,30 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             let (from, to) = if dir == Strum::Down { (y1 + 5.0, y0 - 5.0) } else { (y0 - 5.0, y1 + 5.0) };
             painter.line_segment([pos2(x, from), pos2(x, to)], Stroke::new(1.3, theme::TEXT));
             let s = if to < from { -1.0 } else { 1.0 };
-            painter.add(Shape::convex_polygon(vec![pos2(x - 3.5, to - 5.0 * s), pos2(x + 3.5, to - 5.0 * s), pos2(x, to)], theme::TEXT, Stroke::NONE));
+            painter.add(Shape::convex_polygon(
+                vec![pos2(x - 3.5, to - 5.0 * s), pos2(x + 3.5, to - 5.0 * s), pos2(x, to)],
+                theme::TEXT,
+                Stroke::NONE,
+            ));
         }
         // Golpe marks.
         for k in &track.knocks {
             let x = x_of(k.tick);
             let gy = lay.staff_bottom + 9.0;
-            painter.add(Shape::convex_polygon(vec![pos2(x - 4.0, gy - 3.0), pos2(x + 4.0, gy - 3.0), pos2(x, gy + 4.0)], theme::ACCENT, Stroke::NONE));
+            painter.add(Shape::convex_polygon(
+                vec![pos2(x - 4.0, gy - 3.0), pos2(x + 4.0, gy - 3.0), pos2(x, gy + 4.0)],
+                theme::ACCENT,
+                Stroke::NONE,
+            ));
         }
         // Rhythm.
         draw_rhythm(&painter, track, &lay, &x_of, tpb, view_l, view_r);
         // Expression lanes.
         for (li, lane) in lay.lanes.iter().enumerate() {
-            let lr = Rect::from_min_max(pos2(staff_left, lay.lanes_top + li as f32 * LANE_H), pos2(full.right(), lay.lanes_top + (li + 1) as f32 * LANE_H - 4.0));
+            let lr = Rect::from_min_max(
+                pos2(staff_left, lay.lanes_top + li as f32 * LANE_H),
+                pos2(full.right(), lay.lanes_top + (li + 1) as f32 * LANE_H - 4.0),
+            );
             painter.rect_filled(lr, 2.0, theme::BG1);
             painter.text(lr.left_top() + vec2(4.0, 2.0), Align2::LEFT_TOP, lane.label(), FontId::proportional(9.5), theme::TEXT_DIM);
             if *lane == Lane::Tone {
@@ -693,6 +738,16 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(add_rect));
         child.set_clip_rect(area);
         child.menu_button("+ Add track", |ui| super::toolbar::add_track_menu(app, ui));
+        let hint = egui::pos2(add_rect.left() + 2.0, add_rect.bottom() + 16.0);
+        if hint.y < area.bottom() {
+            painter.text(
+                hint,
+                Align2::LEFT_TOP,
+                "Click a string line and type fret numbers · H slur · S slide · B bend · V vibrato · N harmonic · Space play · F1 all shortcuts",
+                FontId::proportional(11.0),
+                theme::TEXT_DIM.gamma_multiply(0.7),
+            );
+        }
     }
 
     // Playhead across the tracks.
@@ -829,7 +884,13 @@ fn header_ui(ui: &mut Ui, area: Rect, header: Rect, track: &Track, ti: usize, ac
         }
     }
     if let Some(dy) = lay.diap_y {
-        p.text(pos2(header.right() - 6.0, dy), Align2::RIGHT_CENTER, format!("{} diap.", inst.course_count() - inst.fretted_courses()), FontId::proportional(10.0), theme::TEXT_DIM);
+        p.text(
+            pos2(header.right() - 6.0, dy),
+            Align2::RIGHT_CENTER,
+            format!("{} diap.", inst.course_count() - inst.fretted_courses()),
+            FontId::proportional(10.0),
+            theme::TEXT_DIM,
+        );
     }
     let inner = Rect::from_min_max(header.min + vec2(12.0, 6.0), pos2(header.right() - 44.0, header.bottom() - 4.0));
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner).layout(egui::Layout::top_down(egui::Align::LEFT)));
@@ -861,7 +922,11 @@ fn header_ui(ui: &mut Ui, area: Rect, header: Rect, track: &Track, ti: usize, ac
         }
     });
     let mut vol = track.volume_db;
-    if ui.add(egui::Slider::new(&mut vol, -40.0..=6.0).show_value(false).trailing_fill(true)).on_hover_text(format!("Volume {vol:.1} dB")).changed() {
+    if ui
+        .add(egui::Slider::new(&mut vol, -40.0..=6.0).show_value(false).trailing_fill(true))
+        .on_hover_text(format!("Volume {vol:.1} dB"))
+        .changed()
+    {
         actions.push(Act::Volume(ti, vol));
     }
 }
@@ -990,7 +1055,7 @@ fn note_context_menu(app: &mut App, ui: &mut Ui) {
         return;
     }
     ui.label(egui::RichText::new(format!("{} note(s)", ids.len())).small().color(theme::TEXT_DIM));
-    let toggles: [(&str, fn(&mut Note)); 8] = [
+    let toggles: [(&str, NoteFn); 8] = [
         ("Slur (hammer / pull)", |n| n.art.legato = if n.art.legato == Legato::Slur { Legato::None } else { Legato::Slur }),
         ("Legato slide", |n| n.art.legato = if n.art.legato == Legato::Slide { Legato::None } else { Legato::Slide }),
         ("Vibrato", |n| n.art.vibrato = if n.art.vibrato.is_some() { None } else { Some(Vibrato::default()) }),
@@ -1076,3 +1141,4 @@ fn empty_state(app: &mut App, ui: &mut Ui, full: Rect) {
         }
     });
 }
+type NoteFn = fn(&mut Note);

@@ -38,7 +38,15 @@ fn strip(app: &mut App, ui: &mut Ui, ti: usize) {
         ui.horizontal(|ui| {
             ui.add(egui::Slider::new(&mut vol, -40.0..=6.0).vertical().show_value(false).trailing_fill(true));
             ui.vertical(|ui| {
-                knob(ui, &mut pan, -1.0..=1.0, 0.0, "Pan", |v| if v.abs() < 0.02 { "C".into() } else if v < 0.0 { format!("L{:.0}", -v * 100.0) } else { format!("R{:.0}", v * 100.0) });
+                knob(ui, &mut pan, -1.0..=1.0, 0.0, "Pan", |v| {
+                    if v.abs() < 0.02 {
+                        "C".into()
+                    } else if v < 0.0 {
+                        format!("L{:.0}", -v * 100.0)
+                    } else {
+                        format!("R{:.0}", v * 100.0)
+                    }
+                });
                 knob(ui, &mut send, 0.0..=1.5, 1.0, "Send", |v| format!("{:.0}%", v * 100.0));
             });
         });

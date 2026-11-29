@@ -35,8 +35,7 @@ struct Chunk {
     sym: Lane,
 }
 
-const EMPTY_CHUNK: Chunk =
-    Chunk { re: ZERO_LANE, im: ZERO_LANE, cr: ZERO_LANE, ci: ZERO_LANE, g: ZERO_LANE, sym: ZERO_LANE };
+const EMPTY_CHUNK: Chunk = Chunk { re: ZERO_LANE, im: ZERO_LANE, cr: ZERO_LANE, ci: ZERO_LANE, g: ZERO_LANE, sym: ZERO_LANE };
 
 /// How the string's motion is turned into the instrument's output.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -161,7 +160,7 @@ impl ModalString {
         let max_freq = quality.max_freq.min(sr * 0.46);
         let n_modes = ((max_freq / phys.freq_hz).floor() as usize).clamp(4, quality.max_modes.max(4));
         let chunks = chunks_for(n_modes);
-        let mut rng = Rng::new(setup.seed ^ 0x5717_1A6);
+        let mut rng = Rng::new(setup.seed ^ 0x0571_71A6);
         let mut jit_f = vec![0.0; chunks * LANES];
         let mut jit_d = vec![1.0; chunks * LANES];
         let mut kk = vec![ZERO_LANE; chunks];
@@ -477,8 +476,7 @@ impl ModalString {
             }
             let k = (i + 1) as f64;
             let wx = k * PI * wn * 0.5;
-            let a = amp * 2.0 * (k * PI * beta).sin() / (k * PI) * (-0.5 * wx * wx).exp()
-                / (1.0 + (fk / cutoff).powi(2));
+            let a = amp * 2.0 * (k * PI * beta).sin() / (k * PI) * (-0.5 * wx * wx).exp() / (1.0 + (fk / cutoff).powi(2));
             let c = i / LANES;
             let l = i % LANES;
             self.pols[0][c].im[l] -= (a * cv) as f32;
@@ -776,7 +774,7 @@ impl ModalString {
         if need > 0 {
             let dk = self.damp_key();
             let damp_changed = dk.iter().zip(self.key_damp.iter()).any(|(a, b)| (a - b).abs() > 1e-3 * (1.0 + b.abs()));
-            let pitch_changed = !((self.pitch_semis() - self.key_semis).abs() < 4e-4);
+            let pitch_changed = self.key_semis.is_nan() || (self.pitch_semis() - self.key_semis).abs() >= 4e-4;
             if pitch_changed || damp_changed || need > self.coef_chunks {
                 self.coef_chunks = 0;
                 self.update_coefs(adm, need);
@@ -843,11 +841,7 @@ impl ModalString {
     pub fn view(&self) -> StringView {
         let lv = self.phys.length_m * self.lambda();
         let slope = (PI / lv) * (self.slope2 * 0.5).sqrt();
-        StringView {
-            level: slope as f32,
-            fret: if self.fretless { self.finger as f32 } else { self.finger as f32 },
-            semis: self.pitch_semis() as f32,
-        }
+        StringView { level: slope as f32, fret: self.finger as f32, semis: self.pitch_semis() as f32 }
     }
 
     /// Current fundamental frequency in Hz (including modulations).

@@ -23,16 +23,31 @@ const SUB: usize = lute_dsp::CONTROL_BLOCK;
 pub enum Command {
     SetSong(Box<CompiledSong>),
     /// Add a track or replace its instrument.
-    SetTrack { id: u64, instrument: Box<Instrument> },
+    SetTrack {
+        id: u64,
+        instrument: Box<Instrument>,
+    },
     RemoveTrack(u64),
-    SetMix { id: u64, gain: f32, pan: f32, send: f32 },
-    SetMaster { gain: f32, reverb_mix: f32, room: RoomParams },
+    SetMix {
+        id: u64,
+        gain: f32,
+        pan: f32,
+        send: f32,
+    },
+    SetMaster {
+        gain: f32,
+        reverb_mix: f32,
+        room: RoomParams,
+    },
     Play,
     Stop,
     Seek(u64),
     SetLoop(Option<(u64, u64)>),
     SetMetronome(bool),
-    Live { id: u64, ev: StringEvent },
+    Live {
+        id: u64,
+        ev: StringEvent,
+    },
 }
 
 /// Objects retired by the audio thread, to be dropped elsewhere.
@@ -386,8 +401,8 @@ impl Engine {
                         }
                     }
                 }
-                let g = t.gain.next();
-                let p = t.pan.next();
+                let g = t.gain.step();
+                let p = t.pan.step();
                 if t.inst.is_silent() && g == t.gain.target {
                     t.peak *= 0.9;
                     continue;
@@ -447,15 +462,15 @@ impl Engine {
             off += len;
         }
         // Room.
-        let wet = self.reverb_mix.next();
+        let wet = self.reverb_mix.step();
         for _ in 1..(n / SUB).max(1) {
-            self.reverb_mix.next();
+            self.reverb_mix.step();
         }
         let (ml, mr) = (&mut self.mix_l[..n], &mut self.mix_r[..n]);
         self.reverb.process(&self.send_l[..n], &self.send_r[..n], ml, mr, wet);
         // Master gain + limiter.
         for i in 0..n {
-            let g = self.master.next();
+            let g = self.master.step();
             self.mix_l[i] *= g;
             self.mix_r[i] *= g;
         }

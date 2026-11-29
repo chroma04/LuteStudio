@@ -312,7 +312,13 @@ pub fn compile_track(project: &Project, track: &Track, sr: f64) -> CompiledTrack
         if ring || next_soon {
             continue;
         }
-        let damp = if a.staccato { 1.6 } else if a.dead { 2.0 } else { 0.9 };
+        let damp = if a.staccato {
+            1.6
+        } else if a.dead {
+            2.0
+        } else {
+            0.9
+        };
         for &s in strings {
             em.at(end - 0.004, StringEvent::Release { string: s, damp });
         }

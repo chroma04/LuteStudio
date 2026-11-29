@@ -196,9 +196,7 @@ impl InstrumentDef {
         let pc = open_pitch.round() as i32;
         let base = self.temperament.offset(pc, self.temperament_root);
         let max = if self.fretless { 36 } else { self.frets as i32 + self.capo as i32 + 1 };
-        (0..=max)
-            .map(|n| n as f64 + (self.temperament.offset(pc + n, self.temperament_root) - base) / 100.0)
-            .collect()
+        (0..=max).map(|n| n as f64 + (self.temperament.offset(pc + n, self.temperament_root) - base) / 100.0).collect()
     }
 
     /// Distance of fret `n` from the nut as a fraction of the scale length (for drawing).

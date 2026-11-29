@@ -139,7 +139,7 @@ pub fn menu_bar(app: &mut App, ui: &mut egui::Ui) {
             }
         });
         ui.menu_button("Help", |ui| {
-            if ui.button("Keyboard shortcuts").clicked() {
+            if ui.button("Keyboard shortcuts    F1").clicked() {
                 app.show_help = true;
                 ui.close();
             }
@@ -229,9 +229,18 @@ pub fn transport(app: &mut App, ui: &mut egui::Ui) {
         ui.add_space(8.0);
         let mut a4 = app.doc.project.a4;
         ui.label(RichText::new("A =").color(theme::TEXT_DIM));
-        let mut a4_changed = ui.add(egui::DragValue::new(&mut a4).range(380.0..=480.0).speed(0.2).fixed_decimals(1).suffix(" Hz")).on_hover_text("Reference pitch").changed();
+        let mut a4_changed = ui
+            .add(egui::DragValue::new(&mut a4).range(380.0..=480.0).speed(0.2).fixed_decimals(1).suffix(" Hz"))
+            .on_hover_text("Reference pitch")
+            .changed();
         egui::ComboBox::from_id_salt("a4presets").width(18.0).selected_text("").show_ui(ui, |ui| {
-            for (hz, name) in [(440.0, "440 — modern"), (415.0, "415 — baroque"), (392.0, "392 — French baroque"), (430.0, "430 — classical"), (466.0, "466 — Venetian / Renaissance")] {
+            for (hz, name) in [
+                (440.0, "440 — modern"),
+                (415.0, "415 — baroque"),
+                (392.0, "392 — French baroque"),
+                (430.0, "430 — classical"),
+                (466.0, "466 — Venetian / Renaissance"),
+            ] {
                 if ui.selectable_label(a4 == hz, name).clicked() {
                     a4 = hz;
                     a4_changed = true;

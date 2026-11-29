@@ -269,7 +269,18 @@ pub fn blues() -> Project {
     }
     // Bar 3: E7 strums.
     let e7: [(u8, u8); 6] = [(6, 0), (5, 2), (4, 0), (3, 1), (2, 0), (1, 0)];
-    for (k, (dt, dir)) in [(0, Strum::Down), (long, Strum::Up), (Q, Strum::Down), (Q + long, Strum::Up), (2 * Q, Strum::Down), (3 * Q, Strum::Down), (3 * Q + long, Strum::Up)].iter().enumerate() {
+    for (k, (dt, dir)) in [
+        (0, Strum::Down),
+        (long, Strum::Up),
+        (Q, Strum::Down),
+        (Q + long, Strum::Up),
+        (2 * Q, Strum::Down),
+        (3 * Q, Strum::Down),
+        (3 * Q + long, Strum::Up),
+    ]
+    .iter()
+    .enumerate()
+    {
         for &(c, fr) in e7.iter() {
             if *dir == Strum::Up && c >= 5 {
                 continue;

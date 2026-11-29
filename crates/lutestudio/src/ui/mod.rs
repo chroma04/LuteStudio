@@ -83,6 +83,7 @@ pub fn dialogs(app: &mut App, ctx: &egui::Context) {
 
 pub const SHORTCUTS: &[(&str, &str)] = &[
     ("Space", "Play / stop"),
+    ("F1", "Show this list"),
     ("Arrow keys", "Move the cursor (time / course)"),
     ("Ctrl+Left/Right", "Previous / next bar"),
     ("0–9", "Enter a fret (type two digits quickly for 10+)"),

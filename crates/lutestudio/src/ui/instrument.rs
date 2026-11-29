@@ -67,7 +67,16 @@ pub fn strings_tab(app: &mut App, ui: &mut Ui) {
                 });
                 ui.end_row();
                 ui.label("Capo");
-                ui.add_enabled(!inst.fretless, egui::DragValue::new(&mut inst.capo).range(0..=12).custom_formatter(|v, _| if v == 0.0 { "none".into() } else { format!("fret {v}") }));
+                ui.add_enabled(
+                    !inst.fretless,
+                    egui::DragValue::new(&mut inst.capo).range(0..=12).custom_formatter(|v, _| {
+                        if v == 0.0 {
+                            "none".into()
+                        } else {
+                            format!("fret {v}")
+                        }
+                    }),
+                );
                 ui.end_row();
                 ui.label("Temperament");
                 ui.horizontal(|ui| {
@@ -77,11 +86,14 @@ pub fn strings_tab(app: &mut App, ui: &mut Ui) {
                         }
                     });
                     if inst.temperament != Temperament::Equal {
-                        egui::ComboBox::from_id_salt("root").width(46.0).selected_text(pitch_class_name(inst.temperament_root)).show_ui(ui, |ui| {
-                            for pc in 0..12u8 {
-                                ui.selectable_value(&mut inst.temperament_root, pc, pitch_class_name(pc));
-                            }
-                        });
+                        egui::ComboBox::from_id_salt("root").width(46.0).selected_text(pitch_class_name(inst.temperament_root)).show_ui(
+                            ui,
+                            |ui| {
+                                for pc in 0..12u8 {
+                                    ui.selectable_value(&mut inst.temperament_root, pc, pitch_class_name(pc));
+                                }
+                            },
+                        );
                     }
                 });
                 ui.end_row();
@@ -98,11 +110,18 @@ pub fn strings_tab(app: &mut App, ui: &mut Ui) {
                 });
                 ui.end_row();
                 ui.label("Default pluck point");
-                ui.add(egui::Slider::new(&mut inst.default_position, 0.04..=0.4).custom_formatter(|v, _| format!("{:.0} mm", v * inst.scale_mm as f64)));
+                ui.add(
+                    egui::Slider::new(&mut inst.default_position, 0.04..=0.4)
+                        .custom_formatter(|v, _| format!("{:.0} mm", v * inst.scale_mm as f64)),
+                );
                 ui.end_row();
             });
             if inst.temperament != Temperament::Equal {
-                ui.label(RichText::new("Frets are placed per string to realise the temperament exactly (watch the fretboard).").small().color(theme::TEXT_DIM));
+                ui.label(
+                    RichText::new("Frets are placed per string to realise the temperament exactly (watch the fretboard).")
+                        .small()
+                        .color(theme::TEXT_DIM),
+                );
             }
         });
 
@@ -142,10 +161,20 @@ pub fn strings_tab(app: &mut App, ui: &mut Ui) {
                             }
                         });
                         ui.add(egui::DragValue::new(&mut s.gauge_mm).range(0.15..=3.5).speed(0.005).fixed_decimals(2).suffix(" mm"));
-                        let kg = tension_kg(s, len, a4);
+                        let mut kg = tension_kg(s, len, a4);
                         let col = if !(2.0..=16.0).contains(&kg) { theme::RED } else { theme::TEXT };
-                        let r = ui.label(RichText::new(format!("{kg:.1} kg")).color(col));
-                        if r.on_hover_text("Click a preset tension to re-gauge").clicked() {}
+                        let dv = egui::DragValue::new(&mut kg).range(1.0..=30.0).speed(0.05).fixed_decimals(1).suffix(" kg");
+                        if ui
+                            .scope(|ui| {
+                                ui.visuals_mut().override_text_color = Some(col);
+                                ui.add(dv)
+                            })
+                            .inner
+                            .on_hover_text("Drag to re-gauge the string for a target tension")
+                            .changed()
+                        {
+                            s.gauge_mm = gauge_for_tension(s.material, len, s.pitch, kg, a4);
+                        }
                         if si == 0 {
                             let c = &mut inst.courses[ci];
                             ui.horizontal(|ui| {
@@ -158,7 +187,9 @@ pub fn strings_tab(app: &mut App, ui: &mut Ui) {
                                 }
                             });
                             ui.horizontal(|ui| {
-                                if count < 3 && ui.small_button("+str").on_hover_text("Add a string to this course (octave above)").clicked() {
+                                if count < 3
+                                    && ui.small_button("+str").on_hover_text("Add a string to this course (octave above)").clicked()
+                                {
                                     let base = c.strings[0].clone();
                                     let p = base.pitch + 12.0;
                                     let g = gauge_for_tension(base.material, len, p, 3.5, a4);
@@ -187,7 +218,14 @@ pub fn strings_tab(app: &mut App, ui: &mut Ui) {
                     let top = inst.courses[0].strings[0].clone();
                     let p = top.pitch + 5.0;
                     let g = gauge_for_tension(top.material, inst.scale_mm, p, 4.5, a4);
-                    inst.courses.insert(0, CourseDef { strings: vec![StringDef { pitch: p, material: top.material, gauge_mm: g }], fretted: true, length_mm: None });
+                    inst.courses.insert(
+                        0,
+                        CourseDef {
+                            strings: vec![StringDef { pitch: p, material: top.material, gauge_mm: g }],
+                            fretted: true,
+                            length_mm: None,
+                        },
+                    );
                 }
                 if ui.button("+ Bass course").clicked() && inst.courses.len() < 16 {
                     let last = inst.courses.last().unwrap().clone();
@@ -208,7 +246,11 @@ pub fn strings_tab(app: &mut App, ui: &mut Ui) {
                     let len = last.length_mm.unwrap_or(inst.scale_mm * 1.6);
                     let mat = StringMaterial::GutWound;
                     let g = gauge_for_tension(mat, len, p, 4.5, a4);
-                    inst.courses.push(CourseDef { strings: vec![StringDef { pitch: p, material: mat, gauge_mm: g }], fretted: false, length_mm: Some(len) });
+                    inst.courses.push(CourseDef {
+                        strings: vec![StringDef { pitch: p, material: mat, gauge_mm: g }],
+                        fretted: false,
+                        length_mm: Some(len),
+                    });
                 }
             });
         });
@@ -283,7 +325,9 @@ pub fn body_tab(app: &mut App, ui: &mut Ui) {
                 }
             });
             match (&mut inst.output, electric) {
-                (OutputDef::Acoustic { .. }, true) => inst.output = OutputDef::Electric { pickup: PickupSelect::Neck, amp: AmpParams::default() },
+                (OutputDef::Acoustic { .. }, true) => {
+                    inst.output = OutputDef::Electric { pickup: PickupSelect::Neck, amp: AmpParams::default() }
+                }
                 (OutputDef::Electric { .. }, false) => inst.output = OutputDef::default(),
                 _ => {}
             }
@@ -291,7 +335,15 @@ pub fn body_tab(app: &mut App, ui: &mut Ui) {
                 OutputDef::Acoustic { width, mic_distance } => {
                     ui.horizontal(|ui| {
                         knob(ui, width, 0.0..=1.0, 0.75, "Width", |v| format!("{:.0}%", v * 100.0));
-                        knob(ui, mic_distance, 0.0..=1.0, 0.35, "Distance", |v| if v < 0.3 { "close".into() } else if v < 0.7 { "medium".into() } else { "far".into() });
+                        knob(ui, mic_distance, 0.0..=1.0, 0.35, "Distance", |v| {
+                            if v < 0.3 {
+                                "close".into()
+                            } else if v < 0.7 {
+                                "medium".into()
+                            } else {
+                                "far".into()
+                            }
+                        });
                     });
                 }
                 OutputDef::Electric { pickup, amp } => {
@@ -312,10 +364,14 @@ pub fn body_tab(app: &mut App, ui: &mut Ui) {
             theme::section(ui, "Physical behaviours");
             ui.horizontal_wrapped(|ui| {
                 let s = &mut inst.sound;
-                knob(ui, &mut s.sympathetic, 0.0..=1.0, 0.6, "Sympathetic", |v| format!("{:.0}%", v * 100.0)).on_hover_text("Undamped strings resonate through the bridge");
-                knob(ui, &mut s.fret_noise, 0.0..=1.5, 0.6, "Squeaks", |v| format!("{:.0}%", v * 100.0)).on_hover_text("Squeaks of the fretting hand on wound strings");
-                knob(ui, &mut s.attack_noise, 0.0..=1.5, 0.6, "Contact", |v| format!("{:.0}%", v * 100.0)).on_hover_text("Flesh, nail and pick contact sounds");
-                knob(ui, &mut s.buzz, 0.0..=1.0, 0.0, "Fret buzz", |v| format!("{:.0}%", v * 100.0)).on_hover_text("Low action: strings rattle against the frets when played hard");
+                knob(ui, &mut s.sympathetic, 0.0..=1.0, 0.6, "Sympathetic", |v| format!("{:.0}%", v * 100.0))
+                    .on_hover_text("Undamped strings resonate through the bridge");
+                knob(ui, &mut s.fret_noise, 0.0..=1.5, 0.6, "Squeaks", |v| format!("{:.0}%", v * 100.0))
+                    .on_hover_text("Squeaks of the fretting hand on wound strings");
+                knob(ui, &mut s.attack_noise, 0.0..=1.5, 0.6, "Contact", |v| format!("{:.0}%", v * 100.0))
+                    .on_hover_text("Flesh, nail and pick contact sounds");
+                knob(ui, &mut s.buzz, 0.0..=1.0, 0.0, "Fret buzz", |v| format!("{:.0}%", v * 100.0))
+                    .on_hover_text("Low action: strings rattle against the frets when played hard");
             });
         });
 
@@ -372,8 +428,20 @@ fn plot_response(ui: &mut Ui, r: &Response) {
     p.add(Shape::line(pts, Stroke::new(1.6, theme::ACCENT)));
     for (i, (f, _)) in r.modes.iter().take(2).enumerate() {
         let x = x_of(*f as f64);
-        p.text(pos2(x, plot.top() + 2.0), Align2::CENTER_TOP, format!("{} {:.0} Hz", if i == 0 { "A0" } else { "T1" }, f), FontId::proportional(9.5), theme::NOTE);
+        p.text(
+            pos2(x, plot.top() + 2.0),
+            Align2::CENTER_TOP,
+            format!("{} {:.0} Hz", if i == 0 { "A0" } else { "T1" }, f),
+            FontId::proportional(9.5),
+            theme::NOTE,
+        );
     }
-    p.text(rect.right_top() + vec2(-8.0, 4.0), Align2::RIGHT_TOP, "— radiation (dB)   — bridge admittance", FontId::proportional(9.5), theme::TEXT_DIM);
+    p.text(
+        rect.right_top() + vec2(-8.0, 4.0),
+        Align2::RIGHT_TOP,
+        "— radiation (dB)   — bridge admittance",
+        FontId::proportional(9.5),
+        theme::TEXT_DIM,
+    );
     let _ = Rect::NOTHING;
 }

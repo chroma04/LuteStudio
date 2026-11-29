@@ -74,7 +74,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         if editing_template {
             ui.label(RichText::new("Nothing selected — these settings apply to new notes.").small().color(theme::TEXT_DIM));
         } else {
-            ui.label(RichText::new(format!("{} note{} selected", selected.len(), if selected.len() == 1 { "" } else { "s" })).small().color(theme::ACCENT));
+            ui.label(
+                RichText::new(format!("{} note{} selected", selected.len(), if selected.len() == 1 { "" } else { "s" }))
+                    .small()
+                    .color(theme::ACCENT),
+            );
         }
 
         // ---- Note -------------------------------------------------------------------------
@@ -142,7 +146,12 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         let mut stroke = art.stroke;
         ui.horizontal(|ui| {
             ui.label(RichText::new("Stroke").color(theme::TEXT_DIM));
-            if segmented(ui, &mut stroke, &[(Stroke::Free, "Free (tirando)"), (Stroke::Rest, "Rest (apoyando)")], mixed(&|a| format!("{:?}", a.stroke))) {
+            if segmented(
+                ui,
+                &mut stroke,
+                &[(Stroke::Free, "Free (tirando)"), (Stroke::Rest, "Rest (apoyando)")],
+                mixed(&|a| format!("{:?}", a.stroke)),
+            ) {
                 set(app, "stroke", move |a| a.stroke = stroke);
             }
         });
@@ -165,7 +174,17 @@ pub fn show(app: &mut App, ui: &mut Ui) {
             if ui.add(egui::Slider::new(&mut b, -1.0..=1.0).show_value(false)).on_hover_text("dolce ↔ metallico").changed() {
                 set(app, "tone", move |a| a.brightness = b);
             }
-            ui.label(RichText::new(if b < -0.3 { "dolce" } else if b > 0.3 { "metallico" } else { "ordinario" }).small().color(theme::TEXT_DIM));
+            ui.label(
+                RichText::new(if b < -0.3 {
+                    "dolce"
+                } else if b > 0.3 {
+                    "metallico"
+                } else {
+                    "ordinario"
+                })
+                .small()
+                .color(theme::TEXT_DIM),
+            );
         });
 
         // ---- Left hand --------------------------------------------------------------------
@@ -173,20 +192,42 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         let mut legato = art.legato;
         ui.horizontal(|ui| {
             ui.label(RichText::new("From previous").color(theme::TEXT_DIM));
-            if segmented(ui, &mut legato, &[(Legato::None, "Pluck"), (Legato::Slur, "Slur h/p"), (Legato::Slide, "Slide")], mixed(&|a| format!("{:?}", a.legato))) {
+            if segmented(
+                ui,
+                &mut legato,
+                &[(Legato::None, "Pluck"), (Legato::Slur, "Slur h/p"), (Legato::Slide, "Slide")],
+                mixed(&|a| format!("{:?}", a.legato)),
+            ) {
                 set(app, "legato", move |a| a.legato = legato);
             }
         });
         let mut so = art.slide_out;
         ui.horizontal(|ui| {
             ui.label(RichText::new("Slide out").color(theme::TEXT_DIM));
-            if segmented(ui, &mut so, &[(SlideOut::None, "None"), (SlideOut::Down, "Down ↘"), (SlideOut::Up, "Up ↗")], mixed(&|a| format!("{:?}", a.slide_out))) {
+            if segmented(
+                ui,
+                &mut so,
+                &[(SlideOut::None, "None"), (SlideOut::Down, "Down ↘"), (SlideOut::Up, "Up ↗")],
+                mixed(&|a| format!("{:?}", a.slide_out)),
+            ) {
                 set(app, "slideout", move |a| a.slide_out = so);
             }
         });
         // Vibrato.
         let mut vib_on = art.vibrato.is_some();
-        if ui.checkbox(&mut vib_on, format!("Vibrato ({})", match inst.vibrato_style { lute_dsp::VibratoStyle::Axial => "axial", lute_dsp::VibratoStyle::Lateral => "lateral" })).changed() {
+        if ui
+            .checkbox(
+                &mut vib_on,
+                format!(
+                    "Vibrato ({})",
+                    match inst.vibrato_style {
+                        lute_dsp::VibratoStyle::Axial => "axial",
+                        lute_dsp::VibratoStyle::Lateral => "lateral",
+                    }
+                ),
+            )
+            .changed()
+        {
             set(app, "vibrato", move |a| a.vibrato = if vib_on { Some(Vibrato::default()) } else { None });
         }
         if let Some(v) = art.vibrato {
@@ -252,7 +293,17 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         };
         ui.horizontal(|ui| {
             ui.label(RichText::new("Harmonic").color(theme::TEXT_DIM));
-            if segmented(ui, &mut h, &[(Harmonic::None, "None"), (Harmonic::Natural, "Natural"), (Harmonic::Artificial(artificial), "Artificial"), (Harmonic::Pinch, "Pinch")], mixed(&|a| format!("{:?}", a.harmonic))) {
+            if segmented(
+                ui,
+                &mut h,
+                &[
+                    (Harmonic::None, "None"),
+                    (Harmonic::Natural, "Natural"),
+                    (Harmonic::Artificial(artificial), "Artificial"),
+                    (Harmonic::Pinch, "Pinch"),
+                ],
+                mixed(&|a| format!("{:?}", a.harmonic)),
+            ) {
                 set(app, "harmonic", move |a| a.harmonic = h);
             }
         });
@@ -302,7 +353,12 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         // ---- Strum & tremolo ----------------------------------------------------------------
         theme::section(ui, "Strum & tremolo");
         let mut st = art.strum;
-        if segmented(ui, &mut st, &[(Strum::None, "No strum"), (Strum::Down, "Down ↑"), (Strum::Up, "Up ↓")], mixed(&|a| format!("{:?}", a.strum))) {
+        if segmented(
+            ui,
+            &mut st,
+            &[(Strum::None, "No strum"), (Strum::Down, "Down ↑"), (Strum::Up, "Up ↓")],
+            mixed(&|a| format!("{:?}", a.strum)),
+        ) {
             set(app, "strum", move |a| a.strum = st);
         }
         if art.strum != Strum::None {

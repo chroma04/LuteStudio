@@ -122,6 +122,7 @@ pub struct EditorState {
     pub zoom: f32,
     pub scroll_x: f32,
     pub scroll_y: f32,
+    pub last_cursor_tick: i64,
     pub digit: Option<(u8, Instant, i64, usize)>,
     pub clipboard: Vec<Note>,
     /// Articulation used for newly entered notes.
@@ -145,6 +146,7 @@ impl Default for EditorState {
             zoom: 72.0,
             scroll_x: 0.0,
             scroll_y: 0.0,
+            last_cursor_tick: 0,
             digit: None,
             clipboard: Vec::new(),
             template: Articulation::default(),
@@ -196,10 +198,7 @@ pub fn note_at_cursor(project: &Project, ed: &EditorState) -> Option<NoteId> {
         .iter()
         .find(|n| n.course as usize == ed.cursor_course && n.tick == ed.cursor_tick)
         .or_else(|| {
-            track
-                .notes
-                .iter()
-                .find(|n| n.course as usize == ed.cursor_course && n.tick <= ed.cursor_tick && n.end() > ed.cursor_tick)
+            track.notes.iter().find(|n| n.course as usize == ed.cursor_course && n.tick <= ed.cursor_tick && n.end() > ed.cursor_tick)
         })
         .map(|n| n.id)
 }

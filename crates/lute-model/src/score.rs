@@ -84,8 +84,14 @@ pub enum BendPreset {
 }
 
 impl BendPreset {
-    pub const ALL: [BendPreset; 6] =
-        [BendPreset::Quarter, BendPreset::Half, BendPreset::Full, BendPreset::OneAndHalf, BendPreset::BendRelease, BendPreset::PreBendRelease];
+    pub const ALL: [BendPreset; 6] = [
+        BendPreset::Quarter,
+        BendPreset::Half,
+        BendPreset::Full,
+        BendPreset::OneAndHalf,
+        BendPreset::BendRelease,
+        BendPreset::PreBendRelease,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -315,10 +321,7 @@ impl Track {
 
     /// The previous note on the same course that ends at or before `tick` (+ tolerance).
     pub fn previous_on_course(&self, course: u8, tick: i64, exclude: NoteId) -> Option<&Note> {
-        self.notes
-            .iter()
-            .filter(|n| n.course == course && n.id != exclude && n.tick < tick)
-            .max_by_key(|n| n.tick)
+        self.notes.iter().filter(|n| n.course == course && n.id != exclude && n.tick < tick).max_by_key(|n| n.tick)
     }
 
     pub fn end_tick(&self) -> i64 {
@@ -444,14 +447,8 @@ impl Project {
 }
 
 /// Standard note durations offered by the editor.
-pub const DURATIONS: &[(i64, &str)] = &[
-    (PPQ * 4, "Whole"),
-    (PPQ * 2, "Half"),
-    (PPQ, "Quarter"),
-    (PPQ / 2, "Eighth"),
-    (PPQ / 4, "16th"),
-    (PPQ / 8, "32nd"),
-];
+pub const DURATIONS: &[(i64, &str)] =
+    &[(PPQ * 4, "Whole"), (PPQ * 2, "Half"), (PPQ, "Quarter"), (PPQ / 2, "Eighth"), (PPQ / 4, "16th"), (PPQ / 8, "32nd")];
 
 /// Musical name for a duration in ticks (handles dots and triplets).
 pub fn duration_name(ticks: i64) -> String {

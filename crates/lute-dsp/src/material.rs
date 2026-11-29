@@ -70,13 +70,7 @@ impl StringMaterial {
     }
 
     pub fn is_steel(self) -> bool {
-        matches!(
-            self,
-            StringMaterial::SteelPlain
-                | StringMaterial::BronzeWound
-                | StringMaterial::NickelWound
-                | StringMaterial::FlatWound
-        )
+        matches!(self, StringMaterial::SteelPlain | StringMaterial::BronzeWound | StringMaterial::NickelWound | StringMaterial::FlatWound)
     }
 
     pub fn props(self) -> MaterialProps {

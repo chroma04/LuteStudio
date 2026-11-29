@@ -34,8 +34,7 @@ pub enum RoomPreset {
 }
 
 impl RoomPreset {
-    pub const ALL: [RoomPreset; 5] =
-        [RoomPreset::Studio, RoomPreset::Chamber, RoomPreset::Salon, RoomPreset::Hall, RoomPreset::Chapel];
+    pub const ALL: [RoomPreset; 5] = [RoomPreset::Studio, RoomPreset::Chamber, RoomPreset::Salon, RoomPreset::Hall, RoomPreset::Chapel];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -191,7 +190,13 @@ impl Reverb {
             let m = self.lfo_phase.sin() * 6.0;
             let mut s = [0f32; N];
             for k in 0..N {
-                let mod_amt = if k % 3 == 0 { m } else if k % 3 == 1 { -m * 0.7 } else { 0.0 };
+                let mod_amt = if k % 3 == 0 {
+                    m
+                } else if k % 3 == 1 {
+                    -m * 0.7
+                } else {
+                    0.0
+                };
                 let v = self.lines[k].read_frac((self.lens[k] + mod_amt).max(2.0));
                 s[k] = self.damp[k].process(v) * self.gains[k];
             }

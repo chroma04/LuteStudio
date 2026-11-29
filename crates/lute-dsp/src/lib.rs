@@ -11,6 +11,8 @@
 //! * [`instrument::Instrument`] — strings + bridge + body (or pickups + amp).
 //! * [`reverb::Reverb`] and [`dynamics::Limiter`] for the master bus.
 
+#![allow(clippy::needless_range_loop)]
+
 pub mod amp;
 pub mod body;
 pub mod dynamics;

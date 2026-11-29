@@ -14,7 +14,14 @@ fn et_frets(n: usize) -> Vec<f64> {
 }
 
 fn guitar(quality: Quality) -> InstrumentConfig {
-    let tuning = [(329.63, StringMaterial::Nylon, 0.71), (246.94, StringMaterial::Nylon, 0.81), (196.0, StringMaterial::Nylon, 1.02), (146.83, StringMaterial::NylonWound, 0.75), (110.0, StringMaterial::NylonWound, 0.90), (82.41, StringMaterial::NylonWound, 1.10)];
+    let tuning = [
+        (329.63, StringMaterial::Nylon, 0.71),
+        (246.94, StringMaterial::Nylon, 0.81),
+        (196.0, StringMaterial::Nylon, 1.02),
+        (146.83, StringMaterial::NylonWound, 0.75),
+        (110.0, StringMaterial::NylonWound, 0.90),
+        (82.41, StringMaterial::NylonWound, 1.10),
+    ];
     InstrumentConfig {
         strings: tuning
             .iter()
@@ -179,7 +186,7 @@ fn every_body_and_random_performance_is_stable() {
         for step in 0..120 {
             let s = (rng.unit() * 6.0) as u16;
             let ev = match step % 7 {
-                0 | 1 | 2 => StringEvent::Pluck(Pluck {
+                0..=2 => StringEvent::Pluck(Pluck {
                     string: s,
                     fret: (rng.unit() * 12.0).floor(),
                     velocity: rng.unit(),
@@ -256,13 +263,15 @@ fn debug_print() {
     let mut inst = Instrument::new(&guitar(Quality::Standard), SR);
     inst.handle(&StringEvent::Pluck(Pluck { string: 4, fret: 5.0, velocity: 0.8, ..Default::default() }));
     let _ = render(&mut inst, 1.0);
-    for s in 0..6 { eprintln!("string {s} level {:e}", inst.string(s).unwrap().view().level); }
+    for s in 0..6 {
+        eprintln!("string {s} level {:e}", inst.string(s).unwrap().view().level);
+    }
     for kind in [BodyKind::Classical, BodyKind::RenaissanceLute, BodyKind::Dreadnought] {
         let m = crate::body::BodyModel::new(&BodyConfig::for_kind(kind), 128);
-        let fs: Vec<f64> = (0..40).map(|i| 70.0 * (4000.0f64/70.0).powf(i as f64/39.0)).collect();
+        let fs: Vec<f64> = (0..40).map(|i| 70.0 * (4000.0f64 / 70.0).powf(i as f64 / 39.0)).collect();
         let r = m.radiation_response(&fs);
-        let line: Vec<String> = fs.iter().zip(r.iter()).map(|(f, v)| format!("{:.0}:{:.0}", f, 20.0*v.log10())).collect();
+        let line: Vec<String> = fs.iter().zip(r.iter()).map(|(f, v)| format!("{:.0}:{:.0}", f, 20.0 * v.log10())).collect();
         eprintln!("{kind:?} {}", line.join(" "));
-        eprintln!("  first modes {:?}", m.modes.iter().take(6).map(|x| (x.freq as i32, (x.gain*100.0) as i32)).collect::<Vec<_>>());
+        eprintln!("  first modes {:?}", m.modes.iter().take(6).map(|x| (x.freq as i32, (x.gain * 100.0) as i32)).collect::<Vec<_>>());
     }
 }

@@ -317,14 +317,15 @@ fn lute_courses(l: f32, n: usize) -> Vec<CourseDef> {
 
 pub fn ren_lute6() -> InstrumentDef {
     let l = 600.0;
-    base("Renaissance Lute", "ren-lute-6", lute_courses(l, 6), l, 8, BodyKind::RenaissanceLute, Technique::Flesh, VibratoStyle::Axial)
-        .with(|d| {
+    base("Renaissance Lute", "ren-lute-6", lute_courses(l, 6), l, 8, BodyKind::RenaissanceLute, Technique::Flesh, VibratoStyle::Axial).with(
+        |d| {
             d.default_position = 0.19;
             d.course_spread_ms = 3.0;
             d.course_detune_cents = 2.2;
             d.temperament = Temperament::SixthCommaMeantone;
             d.temperament_root = 7;
-        })
+        },
+    )
 }
 
 pub fn ren_lute8() -> InstrumentDef {

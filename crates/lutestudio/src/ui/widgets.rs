@@ -11,7 +11,6 @@ pub enum Icon {
     Rewind,
     Loop,
     Metronome,
-    Plus,
 }
 
 pub fn icon_button(ui: &mut Ui, icon: Icon, active: bool, tooltip: &str) -> Response {
@@ -31,7 +30,13 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, active: bool, tooltip: &str) -> Resp
         p.rect_stroke(rect, CornerRadius::same(4), Stroke::new(1.0, theme::ACCENT_DIM), StrokeKind::Inside);
     }
     let c = rect.center();
-    let col = if active { theme::ACCENT } else if hovered { theme::NOTE } else { theme::TEXT };
+    let col = if active {
+        theme::ACCENT
+    } else if hovered {
+        theme::NOTE
+    } else {
+        theme::TEXT
+    };
     match icon {
         Icon::Play => {
             let pts = vec![c + vec2(-5.0, -7.0), c + vec2(7.0, 0.0), c + vec2(-5.0, 7.0)];
@@ -61,16 +66,19 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, active: bool, tooltip: &str) -> Resp
             p.add(Shape::closed_line(pts, Stroke::new(1.5, col)));
             p.line_segment([c + vec2(0.0, 5.0), c + vec2(5.0, -6.0)], Stroke::new(1.5, col));
         }
-        Icon::Plus => {
-            p.line_segment([c + vec2(-6.0, 0.0), c + vec2(6.0, 0.0)], Stroke::new(2.0, col));
-            p.line_segment([c + vec2(0.0, -6.0), c + vec2(0.0, 6.0)], Stroke::new(2.0, col));
-        }
     }
     resp.on_hover_text(tooltip)
 }
 
 /// Rotary knob. Drag vertically; double-click resets to `default`.
-pub fn knob(ui: &mut Ui, value: &mut f32, range: std::ops::RangeInclusive<f32>, default: f32, label: &str, fmt: impl Fn(f32) -> String) -> Response {
+pub fn knob(
+    ui: &mut Ui,
+    value: &mut f32,
+    range: std::ops::RangeInclusive<f32>,
+    default: f32,
+    label: &str,
+    fmt: impl Fn(f32) -> String,
+) -> Response {
     let size = vec2(54.0, 62.0);
     let (rect, mut resp) = ui.allocate_exact_size(size, Sense::click_and_drag());
     let (lo, hi) = (*range.start(), *range.end());
@@ -180,23 +188,31 @@ pub fn pluck_point(ui: &mut Ui, value: &mut f32, technique_width_mm: f32, scale_
     for (i, a) in amps.iter().enumerate() {
         let db = 20.0 * (a / amax).max(1e-4).log10();
         let h = ((db + 40.0) / 40.0).clamp(0.02, 1.0) as f32 * (base - top);
-        let r = Rect::from_min_max(pos2(rect.left() + 10.0 + i as f32 * bw + 1.0, base - h), pos2(rect.left() + 10.0 + (i + 1) as f32 * bw - 1.0, base));
+        let r = Rect::from_min_max(
+            pos2(rect.left() + 10.0 + i as f32 * bw + 1.0, base - h),
+            pos2(rect.left() + 10.0 + (i + 1) as f32 * bw - 1.0, base),
+        );
         p.rect_filled(r, 1.0, theme::TEAL.gamma_multiply(0.75));
     }
     resp
 }
 
 /// Small bend-curve editor (breakpoints in fraction-of-note vs semitones). Returns true if edited.
-pub fn bend_editor(ui: &mut Ui, points: &mut Vec<(f32, f32)>) -> bool {
+pub fn bend_editor(ui: &mut Ui, points: &mut [(f32, f32)]) -> bool {
     let w = ui.available_width().max(200.0);
     let (rect, resp) = ui.allocate_exact_size(vec2(w, 90.0), Sense::click_and_drag());
     let p = ui.painter();
     p.rect_filled(rect, 4.0, theme::BG0);
     let max_semis = 3.0f32;
-    let to_pos = |pt: (f32, f32)| pos2(rect.left() + 8.0 + pt.0 * (rect.width() - 16.0), rect.bottom() - 8.0 - pt.1 / max_semis * (rect.height() - 16.0));
+    let to_pos = |pt: (f32, f32)| {
+        pos2(rect.left() + 8.0 + pt.0 * (rect.width() - 16.0), rect.bottom() - 8.0 - pt.1 / max_semis * (rect.height() - 16.0))
+    };
     for s in 0..=6 {
         let y = rect.bottom() - 8.0 - s as f32 * 0.5 / max_semis * (rect.height() - 16.0);
-        p.line_segment([pos2(rect.left() + 8.0, y), pos2(rect.right() - 8.0, y)], Stroke::new(if s % 2 == 0 { 0.8 } else { 0.4 }, theme::LINE));
+        p.line_segment(
+            [pos2(rect.left() + 8.0, y), pos2(rect.right() - 8.0, y)],
+            Stroke::new(if s % 2 == 0 { 0.8 } else { 0.4 }, theme::LINE),
+        );
     }
     let pts: Vec<Pos2> = points.iter().map(|&q| to_pos(q)).collect();
     if pts.len() >= 2 {
